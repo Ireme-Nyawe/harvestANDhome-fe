@@ -17,7 +17,7 @@ export function SiteFooter() {
           <Link href={ROUTES.contact}>Contact</Link>
           <Link href={ROUTES.join}>Join us</Link>
         </div>
-        <span className="footer-copyright">© Harvest & Home  <span className=""> by <a href="https://akimana.andasy.com" target="_blank" rel="noopener noreferrer" className="footer-copyright-link text-priamry font-bold">AKIMANA .</a></span></span> 
+        <span className="footer-copyright">© Harvest & Home  <span className=""> by <a href="https://akimana.andasy.dev/" target="_blank" rel="noopener noreferrer" className="footer-copyright-link text-priamry font-bold">AKIMANA .</a></span></span> 
       </div>
     </footer>
   );
