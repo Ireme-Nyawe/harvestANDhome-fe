@@ -47,7 +47,7 @@ API_BASE_URL=http://localhost:8000
 
 The backend must be reachable by the Next.js server. Because the browser talks to the same-origin Next.js proxy, Django CORS does not need to allow the browser for this setup. If frontend code is later changed to call Django directly, allow the deployed frontend origin and local development origin in Django CORS settings; never use wildcard origins with credentials.
 
-The shared account client is in `src/lib/auth.ts`; seller-only and admin-only API methods are isolated in `src/lib/seller-api.ts` and `src/lib/admin-api.ts` so administrative actions do not enter ordinary page bundles. The Next.js proxy is in `src/app/api/auth/[...path]/route.ts`. It forwards to these backend endpoints:
+The shared account client is in `src/lib/api.ts` and `src/services/auth.service.ts`; seller-only and admin-only methods are isolated in `src/services/seller.service.ts` and `src/services/admin.service.ts`. The account proxy is `src/app/api/auth/[...path]/route.ts`. Marketplace requests use the same HttpOnly session through `src/app/api/backend/[...path]/route.ts` and the typed `src/services/marketplace.service.ts`. Models are in `src/types/`.
 
 | Backend endpoint | Method | Frontend integration |
 | --- | --- | --- |
@@ -57,13 +57,18 @@ The shared account client is in `src/lib/auth.ts`; seller-only and admin-only AP
 | `/api/auth/me/` | GET, PATCH | Load canonical profile/role and update allowed profile fields |
 | `/api/auth/admin/sellers/pending/` | GET | List pending sellers |
 | `/api/auth/admin/sellers/{user_id}/approve/` | POST | Approve a seller (UUID-safe route value; no request body) |
-| `/api/auth/admin/sellers/{user_id}/status/` | POST | Activate/deactivate with `{ "is_active": true }` or `{ "is_active": false }` |
-| `/api/auth/deliverers/` | POST | Create a deliverer for the authenticated seller |
+| `/api/auth/admin/sellers/{user_id}/status/` | POST | Toggle active/inactive; no request body |
+| `/api/auth/admin/users/` | GET | List buyers and sellers with deliverers nested under sellers |
+| `/api/auth/deliverers/` | GET, POST | List the signed-in seller's deliverers or create one |
 
-Registration only offers `BUYER` and `SELLER`. A seller registration displays the pending-approval state and does not send the user to the seller portal. After sign-in, `/api/auth/me/` determines the destination: `/admin`, `/seller`, `/buyer`, or `/deliverer`. `/dashboard` forwards to that role destination. Admin and seller portal routes check the returned role in the UI; backend permissions remain authoritative.
+Registration only offers `BUYER` and `SELLER`. A seller registration displays the pending-approval state and does not send the user to the seller portal. After sign-in, `/api/auth/me/` determines the destination: `/admin`, `/seller`, `/buyer`, or `/deliverer`. `/dashboard` forwards to that role destination. Role-specific routes are organized in Next.js route groups under `src/app/`; groups do not change the URLs. Admin and seller portal routes check the returned role in the UI; backend permissions remain authoritative.
 
-API validation and authorization errors are shown in the join form. Configure `API_BASE_URL` for each environment and keep it out of `NEXT_PUBLIC_*` variables.
+The public catalog uses product/category APIs. Sellers manage their own products, harvests, orders, deliverers, and sales. Admins can manage products and select an active seller as the owner. Product images are uploaded individually and appended to the product image list; dashboard thumbnails can be removed by image index. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` in the backend environment for image storage. The key must be a server-side Supabase secret/service-role key, not a publishable key. The configured bucket must exist and be public because the storefront displays its public object URLs.
+
+The storefront product cards link to `/product/{id}`, which presents the product gallery, description, seller, price, and stock. The cart at `/cart` is available before sign-in and is stored in browser local storage. It accepts items from one seller at a time; sign-in is required to place an order, and returning from sign-in restores the cart. Buyers, sellers, and deliverers can shop. Checkout verifies current product prices and stock, and the backend records the buyer's registered phone number. Each order belongs to one seller; stock is deducted when delivery is assigned and restored if delivery is rejected. Orders become completed after delivery and buyer receipt are both confirmed. All authorization and order validation remain enforced by the backend.
+
+Configure `API_BASE_URL` for each environment and keep it out of `NEXT_PUBLIC_*` variables.
 
 ## Design
 
-The public landing page uses the color tokens in `src/styles/theme.css`. Product cards intentionally remain in an animated loading state until the products endpoint is integrated.
+The public pages are available at `/home`, `/about`, `/browse`, and `/contact`; `/` redirects to `/home`. The pages use the color tokens in `src/styles/theme.css`. Shared layout and UI components are in `src/components/layout/` and `src/components/ui/`; domain-specific pieces are in `src/components/features/`. Signed-in portals use a separate collapsible sidebar shell with a theme toggle; public pages retain their navigation and offer a dashboard link for signed-in users. Dashboard sidebar entries navigate to their own routes: admin overview/products/categories/sellers/buyers; seller overview/products/harvests/orders/deliverers/sales; buyer overview/browse/cart/orders; deliverer overview/deliveries. Sellers and deliverers also have dashboard routes for browsing, cart, and purchase history. Overview charts are derived from role-scoped order/delivery data without a separate charting dependency. The browse and home product cards load catalog data and support adding items to the persistent cart.
