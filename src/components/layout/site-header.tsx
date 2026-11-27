@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRightIcon, FlowerIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, FlowerIcon, ShoppingCartIcon } from "@/components/ui/icons";
 import { useAuth } from "@/hooks/use-auth";
 import { dashboardPath, ROUTES } from "@/constants/routes";
 import { useCart } from "@/context/cart-context";
-import { ShoppingCartIcon } from "@/components/ui/icons";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function SiteHeader() {
   const { profile, isLoading } = useAuth();
@@ -28,6 +28,7 @@ export function SiteHeader() {
           <Link className={currentPath === ROUTES.contact ? "main-nav-active" : undefined} href={ROUTES.contact} aria-current={currentPath === ROUTES.contact ? "page" : undefined}>Contact</Link>
         </nav>
         <div className="header-action">
+          <ThemeToggle variant="storefront" />
           <Link className="header-cart-link" href={ROUTES.cart} aria-label={`Cart with ${itemCount} items`}>
             <ShoppingCartIcon />
             {itemCount > 0 && <span className="header-cart-count">{itemCount}</span>}

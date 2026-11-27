@@ -2,7 +2,7 @@
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
-export function ThemeToggle() {
+export function ThemeToggle({ variant = "dashboard" }: { variant?: "dashboard" | "storefront" }) {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -15,7 +15,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className="dashboard-theme-toggle"
+      className={variant === "storefront" ? "storefront-theme-toggle" : "dashboard-theme-toggle"}
+      aria-pressed={isDark}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
     >
