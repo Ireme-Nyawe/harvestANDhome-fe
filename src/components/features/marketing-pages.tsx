@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { ProductCardSkeleton } from "@/components/features/product-card-skeleton";
+import { MarketplaceBrowser } from "@/components/features/marketplace-browser";
 import { ArrowRightIcon, BasketIcon, FarmIcon, HeartIcon, MessageIcon } from "@/components/ui/icons";
 import { ROUTES } from "@/constants/routes";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-
-const productSkeletons = Array.from({ length: 6 }, (_, index) => index);
 
 export function AboutPage() {
   return (
@@ -40,11 +38,8 @@ export function BrowsePage() {
           <h1>Browse local produce</h1>
           <p className="section-description">Fresh finds from farms around your community.</p>
         </div>
-        <span className="loading-label"><span className="loading-dot" /> Loading fresh picks</span>
       </div>
-      <div className="product-grid" aria-live="polite" aria-busy="true" aria-label="Six products loading">
-        {productSkeletons.map((index) => <ProductCardSkeleton index={index} key={index} />)}
-      </div>
+      <MarketplaceBrowser />
     </main>
   );
 }

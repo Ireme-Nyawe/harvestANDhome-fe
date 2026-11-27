@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { useAuth } from "@/hooks/use-auth";
 import { useRequireRole } from "@/hooks/use-require-role";
-import { dashboardPath, ROUTES } from "@/constants/routes";
+import { dashboardPath } from "@/constants/routes";
 import { type UserRole } from "@/constants/roles";
+import { AdminPortal, BuyerPortal, DelivererPortal, SellerPortal } from "@/components/features/role-portals";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 const portalRoles: Record<string, UserRole | null> = {
   admin: "ADMIN",
@@ -19,14 +21,7 @@ const portalRoles: Record<string, UserRole | null> = {
   deliverer: "DELIVERER",
 };
 
-const portalLabels: Record<string, string> = {
-  admin: "Admin",
-  seller: "Seller",
-  buyer: "Buyer",
-  deliverer: "Deliverer",
-};
-
-export function PortalPage({ portal }: { portal: string }) {
+export function PortalPage({ portal, section = "overview" }: { portal: string; section?: string }) {
   const router = useRouter();
   const requiredRole = portalRoles[portal];
   const { profile, isLoading, isAllowed } = useRequireRole(requiredRole ? [requiredRole] : null);
@@ -56,9 +51,9 @@ export function PortalPage({ portal }: { portal: string }) {
   }, [isLoading, portal, profile, router]);
 
   if (isLoading || (profile && portal === "dashboard")) {
-    return <main className="portal-message" role="status">Loading your dashboard…</main>;
+    return <main className="portal-message"><LoadingSpinner label="Loading your dashboard" /></main>;
   }
-  if (!profile) return <main className="portal-message" role="status">Taking you to sign in…</main>;
+  if (!profile) return <main className="portal-message"><LoadingSpinner label="Taking you to sign in" /></main>;
   if (!isAllowed) {
     return (
       <>
@@ -75,21 +70,18 @@ export function PortalPage({ portal }: { portal: string }) {
   }
 
   return (
-    <>
-      <SiteHeader />
-      <main className="portal-message">
-        <p className="eyebrow">Your {portalLabels[portal]} space</p>
-        <h1>Welcome, {profile.first_name || profile.email}.</h1>
-        <p>Your account is connected. The {portalLabels[portal].toLowerCase()} tools will appear here as the marketplace integrations are added.</p>
-        {logoutError && <p className="portal-logout-error" role="alert">{logoutError}</p>}
-        <div className="portal-actions">
-          <Link className="button button-outline" href={ROUTES.home}>Back to the marketplace</Link>
-          <Button type="button" onClick={handleLogout} disabled={isLoggingOut}>
-            {isLoggingOut ? "Logging out…" : "Log out"}
-          </Button>
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+    <DashboardShell
+      portal={portal}
+      section={section}
+      profile={profile}
+      onLogout={() => void handleLogout()}
+      isLoggingOut={isLoggingOut}
+      logoutError={logoutError}
+    >
+      {portal === "admin" && <AdminPortal section={section} />}
+      {portal === "seller" && <SellerPortal section={section} />}
+      {portal === "buyer" && <BuyerPortal section={section} />}
+      {portal === "deliverer" && <DelivererPortal section={section} />}
+    </DashboardShell>
   );
 }

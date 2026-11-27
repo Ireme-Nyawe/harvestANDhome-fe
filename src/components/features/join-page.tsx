@@ -27,7 +27,10 @@ export default function JoinPage() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!isLoading && profile) router.replace(dashboardPath(profile.role));
+    if (!isLoading && profile) {
+      const returnToCart = new URLSearchParams(window.location.search).get("next") === ROUTES.cart;
+      router.replace(returnToCart ? ROUTES.cart : dashboardPath(profile.role));
+    }
   }, [isLoading, profile, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -43,7 +46,8 @@ export default function JoinPage() {
     try {
       if (mode === "login") {
         const user = await signIn({ email, password });
-        router.replace(dashboardPath(user.role));
+        const returnToCart = new URLSearchParams(window.location.search).get("next") === ROUTES.cart;
+        router.replace(returnToCart ? ROUTES.cart : dashboardPath(user.role));
       } else {
         await authService.register({
           first_name: String(formData.get("first_name") ?? "").trim(),

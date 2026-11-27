@@ -11,10 +11,8 @@ import {
   PepperIcon,
   TomatoIcon,
 } from "@/components/ui/icons";
-import { ProductCardSkeleton } from "@/components/features/product-card-skeleton";
+import { RecentProducts } from "@/components/features/marketplace-browser";
 import { ROUTES } from "@/constants/routes";
-
-const skeletonCards = Array.from({ length: 6 }, (_, index) => index);
 
 export function HomePage() {
   return (
@@ -72,12 +70,10 @@ export function HomePage() {
               <h2>Recent products</h2>
               <p className="section-description">The freshest finds from farms around your community.</p>
             </div>
-            <span className="loading-label"><span className="loading-dot" /> Loading fresh picks</span>
           </div>
-          <div className="product-grid" aria-live="polite" aria-busy="true" aria-label="Six products loading">
-            {skeletonCards.map((card) => (
-              <ProductCardSkeleton index={card} key={card} />
-            ))}
+          <RecentProducts />
+          <div className="products-browse-all">
+            <Link href={ROUTES.browse} className="button button-outline">Browse all products <ArrowRightIcon /></Link>
           </div>
         </section>
 
