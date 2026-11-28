@@ -1,74 +1,143 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Harvest & Home
 
-## Getting Started
+Harvest & Home is a farm-produce marketplace that connects local growers with buyers. This academic project was initially assigned in class as **Farm Produce Marketplace**. Visitors can explore the catalog, sellers can manage their produce and orders, and buyers can shop and track purchases. Admin and delivery workflows support marketplace operations.
 
-First, run the development server:
+> **Live demo:** [https://harvest-home.vercel.app](https://harvest-home.vercel.app)
+
+## Demo accounts
+
+- **Seller demo:** `seller1@example.com` / `seller123`
+- **Buyer:** Please create a buyer account through the app to try the buyer shopping and order flow.
+- **Admin:** Contact the project maintainer for admin credentials to explore the full admin experience.
+
+Use the seller credentials for the demo only. Do not use demo credentials for real or sensitive accounts.
+
+## Features
+
+- Public storefront with home, about, browse, and contact pages.
+- Product catalog with product details, categories, seller information, pricing, stock, and images.
+- Persistent cart that is available before sign-in; checkout requires an account.
+- Buyer, seller, deliverer, and admin portals with role-specific dashboards.
+- Seller tools for products, harvests, orders, deliverers, and sales.
+- Admin tools for products, categories, sellers, and buyers.
+- Order and delivery status tracking, including delivery and buyer receipt confirmation.
+- Responsive layouts, theme toggle, and in-app notifications.
+
+## Architecture
+
+This repository contains the web frontend. It is built with **Next.js 16 App Router**, **React 19**, **TypeScript**, and **Tailwind CSS 4**. Marketplace data, account management, authorization, order validation, and persistence are provided by a separate backend service in the [harvestANDhome-be repository](https://github.com/Ireme-Nyawe/harvestANDhome-be).
+
+### Request and account flow
+
+1. The browser calls same-origin Next.js API routes under `/api/auth/*` or `/api/backend/*`.
+2. The Next.js route handlers proxy requests to the configured backend. The browser does not call the backend directly.
+3. Authentication tokens are stored in `HttpOnly`, `SameSite=Lax` cookies; production cookies are marked `Secure`.
+4. The frontend loads the signed-in profile from `/api/auth/me/` and routes users to the appropriate portal. Backend permissions remain authoritative.
+
+Key frontend areas:
+
+| Path | Purpose |
+| --- | --- |
+| `src/app/` | App Router pages, route groups, and API proxy handlers |
+| `src/components/features/` | Storefront, marketplace, checkout, and portal features |
+| `src/components/layout/` | Shared site and dashboard layouts, theme, and notifications |
+| `src/components/ui/` | Reusable interface components |
+| `src/context/` | Authentication and cart state |
+| `src/services/` | Typed authentication, marketplace, seller, and admin API clients |
+| `src/lib/` | Shared API, product, currency, and utility helpers |
+| `src/types/` | TypeScript models for authentication and marketplace data |
+
+### Main routes
+
+| Route | Description |
+| --- | --- |
+| `/` | Redirects to `/home` |
+| `/home`, `/about`, `/browse`, `/contact` | Public storefront pages |
+| `/product/{id}` | Product details |
+| `/cart` | Shopping cart and checkout |
+| `/join` | Sign in or create a buyer/seller account |
+| `/dashboard` | Redirects to the signed-in user's role portal |
+| `/admin` | Admin overview and management sections |
+| `/seller` | Seller overview and management sections |
+| `/buyer` | Buyer overview, browsing, cart, and orders |
+| `/deliverer` | Deliverer overview and delivery tasks |
+
+Route groups in `src/app/` organize pages by experience without changing their public URLs.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js and npm
+- Access to a compatible backend service for account and marketplace features
+
+### Install and run
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## Account integration
-
-Set the backend origin in the repository-root `.env.local` before using account features:
+Create a root-level `.env.local` file and configure the backend origin:
 
 ```env
 API_BASE_URL=http://localhost:8000
 ```
 
-`API_BASE_URL` is server-only and should contain the backend origin, not `/api/auth`. The Next.js app forwards account requests through its same-origin `/api/auth/*` routes. This keeps JWTs in `HttpOnly`, `SameSite=Lax` cookies instead of exposing them to browser JavaScript. Production cookies are marked `Secure`.
+Set `API_BASE_URL` to the backend origin only (do not append `/api/auth`). It is server-only and must not be exposed through a `NEXT_PUBLIC_*` variable. The backend must be reachable from the Next.js server.
 
-The backend must be reachable by the Next.js server. Because the browser talks to the same-origin Next.js proxy, Django CORS does not need to allow the browser for this setup. If frontend code is later changed to call Django directly, allow the deployed frontend origin and local development origin in Django CORS settings; never use wildcard origins with credentials.
+For production, configure `API_BASE_URL` in the frontend deployment environment. The backend also needs server-side Supabase storage settings for product image uploads:
 
-The shared account client is in `src/lib/api.ts` and `src/services/auth.service.ts`; seller-only and admin-only methods are isolated in `src/services/seller.service.ts` and `src/services/admin.service.ts`. The account proxy is `src/app/api/auth/[...path]/route.ts`. Marketplace requests use the same HttpOnly session through `src/app/api/backend/[...path]/route.ts` and the typed `src/services/marketplace.service.ts`. Models are in `src/types/`.
+```env
+SUPABASE_URL=...
+SUPABASE_SERVICE_ROLE_KEY=...
+SUPABASE_STORAGE_BUCKET=...
+```
 
-| Backend endpoint | Method | Frontend integration |
-| --- | --- | --- |
-| `/api/auth/register/` | POST | Buyer or seller registration |
-| `/api/auth/login/` | POST | Email/password sign-in; tokens are removed from the response and set as HttpOnly cookies |
-| `/api/auth/refresh/` | POST | Refresh access token from the refresh cookie; also retried once after a protected request returns 401 |
-| `/api/auth/me/` | GET, PATCH | Load canonical profile/role and update allowed profile fields |
-| `/api/auth/admin/sellers/pending/` | GET | List pending sellers |
-| `/api/auth/admin/sellers/{user_id}/approve/` | POST | Approve a seller (UUID-safe route value; no request body) |
-| `/api/auth/admin/sellers/{user_id}/status/` | POST | Toggle active/inactive; no request body |
-| `/api/auth/admin/users/` | GET | List buyers and sellers with deliverers nested under sellers |
-| `/api/auth/deliverers/` | GET, POST | List the signed-in seller's deliverers or create one |
+These `SUPABASE_*` values belong in the **backend's** environment, not this frontend's `.env.local`. Use a secret/service-role key only on the server. The configured storage bucket must exist and be public because the storefront displays public image URLs.
 
-Registration only offers `BUYER` and `SELLER`. A seller registration displays the pending-approval state and does not send the user to the seller portal. After sign-in, `/api/auth/me/` determines the destination: `/admin`, `/seller`, `/buyer`, or `/deliverer`. `/dashboard` forwards to that role destination. Role-specific routes are organized in Next.js route groups under `src/app/`; groups do not change the URLs. Admin and seller portal routes check the returned role in the UI; backend permissions remain authoritative.
+## Using the application
 
-The public catalog uses product/category APIs. Sellers manage their own products, harvests, orders, deliverers, and sales. Admins can manage products and select an active seller as the owner. Product images are uploaded individually and appended to the product image list; dashboard thumbnails can be removed by image index. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` in the backend environment for image storage. The key must be a server-side Supabase secret/service-role key, not a publishable key. The configured bucket must exist and be public because the storefront displays its public object URLs.
+1. Browse the public catalog at `/browse` or start from `/home`; open a product to see its details.
+2. Add items to the cart. The cart is saved in browser local storage and can be used before signing in.
+3. Sign in or create an account at `/join`. Registration supports buyer and seller accounts.
+4. Buyers can complete checkout after signing in. The cart supports products from one seller at a time; checkout checks current prices and stock.
+5. Sellers can manage their catalog, harvests, orders, deliverers, and sales from the seller portal. New seller accounts may require admin approval before seller access is enabled.
+6. Deliverers can review assigned deliveries and update their delivery workflow. Orders are completed after delivery and buyer receipt are both confirmed.
+7. Admins can manage marketplace products and categories, review sellers, and view users. Contact the project maintainer for admin access.
 
-The storefront product cards link to `/product/{id}`, which presents the product gallery, description, seller, price, and stock. The cart at `/cart` is available before sign-in and is stored in browser local storage. It accepts items from one seller at a time; sign-in is required to place an order, and returning from sign-in restores the cart. Buyers, sellers, and deliverers can shop. Checkout verifies current product prices and stock, and the backend records the buyer's registered phone number. Each order belongs to one seller; stock is deducted when delivery is assigned and restored if delivery is rejected. Orders become completed after delivery and buyer receipt are both confirmed. All authorization and order validation remain enforced by the backend.
+Sellers and deliverers can also shop. The backend handles authorization and validates marketplace and order operations.
 
-Configure `API_BASE_URL` for each environment and keep it out of `NEXT_PUBLIC_*` variables.
+## Backend integration
 
-## Design
+The frontend uses same-origin proxy routes to forward requests to the backend:
 
-The public pages are available at `/home`, `/about`, `/browse`, and `/contact`; `/` redirects to `/home`. The pages use the color tokens in `src/styles/theme.css`. Shared layout and UI components are in `src/components/layout/` and `src/components/ui/`; domain-specific pieces are in `src/components/features/`. Signed-in portals use a separate collapsible sidebar shell with a theme toggle; public pages retain their navigation and offer a dashboard link for signed-in users. Dashboard sidebar entries navigate to their own routes: admin overview/products/categories/sellers/buyers; seller overview/products/harvests/orders/deliverers/sales; buyer overview/browse/cart/orders; deliverer overview/deliveries. Sellers and deliverers also have dashboard routes for browsing, cart, and purchase history. Overview charts are derived from role-scoped order/delivery data without a separate charting dependency. The browse and home product cards load catalog data and support adding items to the persistent cart.
+- `/api/auth/*` handles account requests.
+- `/api/backend/*` handles marketplace requests.
+
+The account client is in `src/lib/api.ts` and `src/services/auth.service.ts`; role-specific clients are in `src/services/seller.service.ts` and `src/services/admin.service.ts`. Marketplace requests use `src/services/marketplace.service.ts`.
+
+The integration includes registration and login, profile lookup and updates, token refresh, seller approval/status operations, user and deliverer management, and marketplace APIs. Login responses do not expose tokens to browser JavaScript. Protected requests may retry once after refreshing an expired access token.
+
+The browser communicates with the same-origin frontend proxy, so the backend does not need to enable browser CORS for this setup. If the frontend is changed to call the backend directly, configure CORS for the specific local and deployed frontend origins; do not use wildcard origins with credentials.
+
+The cart can be restored after sign-in. Checkout sends the buyer's registered phone number. Stock is deducted when delivery is assigned and restored if delivery is rejected. The backend remains responsible for enforcing these rules.
+
+## Development commands
+
+```bash
+npm run dev    # Start the development server
+npm run lint   # Run ESLint
+npm run build  # Build for production
+npm run start  # Serve the production build
+```
+
+## Design and shared UI
+
+Theme color tokens are defined in `src/styles/theme.css`. Public storefront pages use the shared site header and footer; signed-in portals use a collapsible dashboard shell with role-specific navigation. Shared layout and UI elements live in `src/components/layout/` and `src/components/ui/`.
+
+## Author
+
+**By:** [Jean Pierre AKIMANA(InOnO)]
